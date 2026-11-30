@@ -125,7 +125,10 @@ function calcolaBonus(bonusPron, bonusReale) {
   ['giroVeloce', 'pitStopVeloce', 'gommaLunga', 'primoRitirato', 'maggiorGuadagno'].forEach((id) => {
     const scelto = bonusPron && bonusPron[id];
     const reale = bonusReale && bonusReale[id];
-    if (scelto && reale && scelto === reale) {
+    // Pari merito: bonusReale[id + 'Pari'] = [pid, …] (copia di js/punteggi.js)
+    const pari = bonusReale && Array.isArray(bonusReale[id + 'Pari']) ? bonusReale[id + 'Pari'] : [];
+    const validi = [reale].concat(pari).filter(Boolean);
+    if (scelto && validi.indexOf(scelto) !== -1) {
       punti += BONUS_PUNTI[id];
       indovinati++;
     }
