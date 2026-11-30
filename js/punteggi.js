@@ -162,8 +162,12 @@ function calcolaBonus(bonusPron, bonusReale) {
   ['giroVeloce', 'pitStopVeloce', 'gommaLunga', 'primoRitirato', 'maggiorGuadagno'].forEach(id => {
     const scelto = bonusPron?.[id];
     const reale = bonusReale?.[id];
-    const ok = !!(scelto && reale && scelto === reale);
-    dettaglio[id] = { scelto: scelto ?? null, reale: reale ?? null, punti: ok ? BONUS_PUNTI[id] : 0 };
+    // Pari merito (es. più piloti con lo stint più lungo): bonusReale[id + 'Pari'] = [pid, …].
+    // Chi ha indovinato uno qualsiasi dei piloti ex aequo prende i punti pieni.
+    const pari = Array.isArray(bonusReale?.[id + 'Pari']) ? bonusReale[id + 'Pari'] : [];
+    const validi = [reale, ...pari].filter(Boolean);
+    const ok = !!(scelto && validi.includes(scelto));
+    dettaglio[id] = { scelto: scelto ?? null, reale: reale ?? null, pari, punti: ok ? BONUS_PUNTI[id] : 0 };
     if (ok) { punti += BONUS_PUNTI[id]; indovinati++; }
   });
 

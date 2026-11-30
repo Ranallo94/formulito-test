@@ -425,14 +425,34 @@ function _renderBonusRisultati() {
         <input type="number" class="bonus-num" min="0" step="1" data-bonus="${c.id}" value="${val ?? ''}" placeholder="es. 1">
       </div>`;
     }
+    const pari = Array.isArray(_ris.gara.bonus[c.id + 'Pari']) ? _ris.gara.bonus[c.id + 'Pari'] : [];
     return `<div class="bonus-field">
       <label class="bonus-field-label">${c.label}</label>
       <select class="bonus-select" data-bonus="${c.id}">${optsHtml(val || '')}</select>
+      ${pari.map((p, i) => `<select class="bonus-select bonus-pari" data-pari="${c.id}" data-i="${i}" title="Pari merito">${optsHtml(p || '')}</select>`).join('')}
+      <button type="button" class="bonus-pari-add" data-pari-add="${c.id}">＋ pari merito</button>
     </div>`;
   }).join('');
 
-  box.querySelectorAll('.bonus-select').forEach(s =>
+  box.querySelectorAll('.bonus-select:not(.bonus-pari)').forEach(s =>
     s.addEventListener('change', () => { _ris.gara.bonus[s.dataset.bonus] = s.value || null; }));
+  // Pari merito: piloti a pari risultato del principale; chi ne ha indovinato uno qualsiasi prende i punti
+  box.querySelectorAll('.bonus-pari').forEach(s =>
+    s.addEventListener('change', () => {
+      const k = s.dataset.pari + 'Pari';
+      const arr = (_ris.gara.bonus[k] || []).slice();
+      arr[Number(s.dataset.i)] = s.value || null;
+      _ris.gara.bonus[k] = arr.filter(Boolean);
+    }));
+  box.querySelectorAll('[data-pari-add]').forEach(b =>
+    b.addEventListener('click', () => {
+      const k = b.dataset.pariAdd + 'Pari';
+      const arr = (_ris.gara.bonus[k] || []).slice();
+      if (arr.length && !arr[arr.length - 1]) return;        // c'è già una casella vuota da compilare
+      arr.push(null);
+      _ris.gara.bonus[k] = arr;
+      _renderBonusRisultati();
+    }));
   box.querySelectorAll('.bonus-num').forEach(inp =>
     inp.addEventListener('input', () => {
       const raw = inp.value.trim();
