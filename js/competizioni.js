@@ -109,6 +109,14 @@ export const COMPETIZIONI = [
     dbFile: './f1_db_qatar.json',
     ordine: 10,
   },
+  {
+    id: 'abudhabi',
+    circuito: 'abudhabi',
+    nome: 'GP Abu Dhabi',
+    nomeEsteso: 'GP di Abu Dhabi 2026 · Yas Marina Circuit',
+    dbFile: './f1_db_abudhabi.json',
+    ordine: 11,
+  },
 ];
 
 /** Dati dell'edizione speciale della competizione `id` (o null se è un GP normale). */
