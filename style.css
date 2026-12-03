@@ -3210,3 +3210,21 @@ html[data-tema="kimi"] {
 .bonus-pari { margin-top: 6px; }
 .bonus-pari-add { margin-top: 6px; background: none; border: 1px dashed rgba(255,255,255,.35); color: var(--text-muted, #a0a0b0); border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
 .bonus-pari-add:hover { color: #fff; border-color: #fff; }
+
+/* ── Scuderie (coppie) ───────────────────────────────── */
+.sc-card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); border-left: 5px solid var(--oro, #F5B400); border-radius: var(--radius-sm, 8px); padding: 14px 16px; margin-bottom: 14px; }
+.sc-card--invito { border-left-color: #c026d3; }
+.sc-card-t { font-weight: 800; font-size: 16px; margin-bottom: 6px; }
+.sc-card-d { font-size: 13px; color: var(--text-muted, #a0a0b0); margin: 6px 0; }
+.sc-form { display: flex; gap: 8px; margin-top: 8px; }
+.sc-form .field-input { flex: 1; min-width: 0; }
+.sc-azioni { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.sc-danger { color: #fc8181; border-color: rgba(229,62,62,.4); }
+.sc-titolo { font-weight: 800; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; color: var(--text-muted, #a0a0b0); margin: 18px 0 8px; }
+.sc-titolo--sec { margin-top: 22px; }
+.sc-vuoto { text-align: center; color: var(--text-muted, #a0a0b0); padding: 20px 0; font-size: 14px; }
+.sc-attesa { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-pill { background: rgba(255,255,255,.08); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+.sc-membro { cursor: pointer; border: 0; font: inherit; }
+.sc-label { display: block; font-size: 12px; color: var(--text-muted, #a0a0b0); margin: 10px 0 4px; }
+.sc-rinomina { white-space: nowrap; }
