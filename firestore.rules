@@ -89,6 +89,56 @@ service cloud.firestore {
         allow write: if (isApprovato() && request.auth.uid == uid && pronosticiAperti(compId)) || isAdmin();
       }
 
+      // ── SCUDERIE (coppie di partecipanti) ───────────
+      // Una scuderia = due partecipanti che sommano i punti. L'id del documento è
+      // l'uid di chi la crea (quindi ognuno ne crea al massimo una). Il creatore invita
+      // un compagno (campo `invitato`); il compagno accetta aggiungendosi a `membri`.
+      // Ciascun membro può rinominarla. Nessun altro campo è modificabile.
+      function nomeScuderiaOk(n) {
+        return n is string && n.size() >= 2 && n.size() <= 24;
+      }
+      match /scuderie/{sid} {
+        allow read: if isApprovato();
+
+        allow create: if isApprovato()
+          && request.auth.uid == sid
+          && request.resource.data.keys().hasOnly(['nome', 'membri', 'invitato', 'updatedAt'])
+          && nomeScuderiaOk(request.resource.data.nome)
+          && request.resource.data.membri == [request.auth.uid]
+          && request.resource.data.invitato == null;
+
+        allow update: if isApprovato() && (
+          // 1) un membro rinomina
+          (request.auth.uid in resource.data.membri
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'updatedAt'])
+            && nomeScuderiaOk(request.resource.data.nome))
+          // 2) il creatore invita (o annulla l'invito), finché è solo
+          || (request.auth.uid == sid
+            && resource.data.membri.size() == 1
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['invitato', 'updatedAt'])
+            && (request.resource.data.invitato == null
+                || (request.resource.data.invitato is string && request.resource.data.invitato != request.auth.uid)))
+          // 3) l'invitato accetta (non deve avere già una scuderia sua)
+          || (request.auth.uid == resource.data.invitato
+            && resource.data.membri.size() == 1
+            && !exists(/databases/$(database)/documents/competizioni/$(compId)/scuderie/$(request.auth.uid))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membri', 'invitato', 'updatedAt'])
+            && request.resource.data.membri == resource.data.membri.concat([request.auth.uid])
+            && request.resource.data.invitato == null)
+          // 4) l'invitato rifiuta
+          || (request.auth.uid == resource.data.invitato
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['invitato', 'updatedAt'])
+            && request.resource.data.invitato == null)
+          // 5) il compagno (non il creatore) esce dalla scuderia
+          || (request.auth.uid != sid
+            && request.auth.uid in resource.data.membri
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membri', 'updatedAt'])
+            && request.resource.data.membri == [sid])
+        ) || isAdmin();
+
+        allow delete: if (isApprovato() && request.auth.uid == sid) || isAdmin();
+      }
+
       // ── RISULTATI ───────────────────────────────────
       match /risultati/{doc} {
         allow read: if isApprovato();
