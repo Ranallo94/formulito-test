@@ -115,6 +115,7 @@ export const COMPETIZIONI = [
     nome: 'GP Abu Dhabi',
     nomeEsteso: 'GP di Abu Dhabi 2026 · Yas Marina Circuit',
     dbFile: './f1_db_abudhabi.json',
+    scuderie: true, // classifica a coppie "scuderia": vedi js/scuderie.js
     ordine: 11,
   },
 ];
@@ -157,6 +158,11 @@ export function setCompetizioneAttuale(id) {
   _attuale = id;
   try { localStorage.setItem(STORAGE_KEY, id); } catch (_) { /* privato/incognito */ }
   return cambiata;
+}
+
+/** true se la competizione indicata (default: quella attuale) ha la classifica a scuderie (coppie). */
+export function haScuderie(id = competizioneAttuale()) {
+  return getCompetizione(id).scuderie === true;
 }
 
 /** true se la competizione indicata (default: quella attuale) prevede la Sprint. */

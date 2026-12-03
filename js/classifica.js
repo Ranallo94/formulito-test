@@ -5,9 +5,10 @@
  */
 
 import { STATE, navigaA } from './app.js';
-import { onClassificaSnapshot, getClassificaUpdatedAt, getRisultati } from './db.js';
+import { onClassificaSnapshot, getClassificaUpdatedAt, getRisultati, onScuderieSnapshot } from './db.js';
 import { showSpinner, showEmpty, formatDate } from './ui.js';
-import { getCompetizione } from './competizioni.js';
+import { getCompetizione, haScuderie } from './competizioni.js';
+import { montaScuderie } from './scuderie.js';
 import { CIRCUITI } from './circuiti.js';
 import { caricaCaschi, cascoDi, svgCasco, apriEditorCasco } from './caschi.js';
 import { montaCircuito } from './circuito.js';
@@ -15,9 +16,12 @@ import { montaCircuito } from './circuito.js';
 let _unsub = null;
 let _partecipanti = [];
 let _query = '';
-let _vista = 'lista';          // 'lista' | 'circuito'
+let _vista = 'lista';          // 'lista' | 'circuito' | 'scuderie'
 let _cv = null;                // vista circuito montata
 let _vistaBound = false;
+let _unsubScud = null;         // ascolto scuderie (solo competizioni con scuderie:true)
+let _sv = null;                // vista scuderie montata
+let _scuderie = [];
 
 // ── INIT ──────────────────────────────────────────────
 export async function initClassifica() {
@@ -37,7 +41,16 @@ export async function initClassifica() {
     _partecipanti = partecipanti;
     renderClassifica(partecipanti);
     if (_vista === 'circuito') _aggiornaCircuito();
+    if (_sv) _sv.aggiorna({ partecipanti });
   });
+
+  // Scuderie (coppie): solo nelle competizioni che le prevedono
+  if (haScuderie()) {
+    _unsubScud = onScuderieSnapshot((scuderie) => {
+      _scuderie = scuderie;
+      if (_sv) _sv.aggiorna({ scuderie });
+    }, (err) => console.warn('[scuderie] ascolto non riuscito', err));
+  }
 
   // Elenco ⇄ circuito (il circuito esiste solo se il GP ha un tracciato in circuiti.js)
   _bindVista();
@@ -60,6 +73,9 @@ export async function initClassifica() {
 export function cleanupClassifica() {
   if (_unsub) { _unsub(); _unsub = null; }
   if (_cv) { _cv.distruggi(); _cv = null; }
+  if (_unsubScud) { _unsubScud(); _unsubScud = null; }
+  if (_sv) { _sv.distruggi(); _sv = null; }
+  _scuderie = [];
   _vista = 'lista'; _mostraVista();
   _partecipanti = [];
   _query = '';
@@ -78,6 +94,7 @@ function _bindVista() {
     _vista = b.dataset.cvista;
     _mostraVista();
     if (_vista === 'circuito') _aggiornaCircuito();
+    if (_vista === 'scuderie') _montaScuderie();
   });
   _vistaBound = true;
 }
@@ -90,12 +107,35 @@ function _mostraVista() {
   if (!circ || !lista) return;
   // senza tracciato per questo GP la scelta non ha senso: si resta sull'elenco
   const ha = !!CIRCUITI[getCompetizione(STATE.competizioneId).circuito];
-  if (bar) bar.style.display = ha ? '' : 'none';
-  if (!ha) _vista = 'lista';
-  bar?.querySelectorAll('[data-cvista]').forEach(b => b.classList.toggle('on', b.dataset.cvista === _vista));
+  const conScud = haScuderie();
+  const scud = document.getElementById('classifica-scuderie');
+  if (!ha && _vista === 'circuito') _vista = 'lista';
+  if (!conScud && _vista === 'scuderie') _vista = 'lista';
+  // la barra serve se c'è almeno un'alternativa all'elenco
+  if (bar) bar.style.display = (ha || conScud) ? '' : 'none';
+  bar?.querySelectorAll('[data-cvista]').forEach(b => {
+    const v = b.dataset.cvista;
+    b.style.display = (v === 'circuito' && !ha) || (v === 'scuderie' && !conScud) ? 'none' : '';
+    b.classList.toggle('on', v === _vista);
+  });
   circ.style.display = _vista === 'circuito' ? '' : 'none';
   lista.style.display = _vista === 'lista' ? '' : 'none';
+  if (scud) scud.style.display = _vista === 'scuderie' ? '' : 'none';
   if (ricerca) ricerca.style.display = _vista === 'lista' ? '' : 'none';
+}
+
+/** Monta (una volta) la vista scuderie e le passa i dati correnti. */
+function _montaScuderie() {
+  const el = document.getElementById('classifica-scuderie');
+  if (!el) return;
+  if (!_sv) {
+    _sv = montaScuderie(el, {
+      meId: STATE.utente?.id,
+      nomeMio: STATE.utente?.nickname || STATE.utente?.nome || '',
+      onScheda: (uid) => navigaA('profilo', { uid }),
+    });
+  }
+  _sv.aggiorna({ scuderie: _scuderie, partecipanti: _partecipanti });
 }
 
 /** Dati per il circuito: punti di qualifica (+Sprint) e totali, e fino a dove è arrivato il weekend. */

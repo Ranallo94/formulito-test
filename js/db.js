@@ -5,7 +5,7 @@
  */
 
 import {
-  doc, getDoc, setDoc, updateDoc, onSnapshot, deleteField,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, deleteField,
   collection, getDocs, query, orderBy, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
@@ -195,6 +195,44 @@ export async function saveCasco(uid, c) {
     base: c.base, accento: c.accento, visiera: c.visiera, trama: c.trama,
     updatedAt: serverTimestamp(),
   });
+}
+
+// ── SCUDERIE (coppie, competizione attuale) ───────────
+// competizioni/{id}/scuderie/{uid del creatore}: { nome, membri, invitato, updatedAt }.
+// Le transizioni ammesse (crea, invita, accetta, rifiuta, rinomina, esci) sono nelle regole.
+
+/** Ascolta tutte le scuderie in real-time. @returns unsubscribe */
+export function onScuderieSnapshot(callback, onError) {
+  return onSnapshot(compCol('scuderie'), (snap) => {
+    callback(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+  }, onError);
+}
+
+const scud = (sid) => doc(db(), 'competizioni', competizioneAttuale(), 'scuderie', sid);
+
+export async function creaScuderia(uid, nome) {
+  await setDoc(scud(uid), { nome: nome.trim(), membri: [uid], invitato: null, updatedAt: serverTimestamp() });
+}
+export async function rinominaScuderia(sid, nome) {
+  await updateDoc(scud(sid), { nome: nome.trim(), updatedAt: serverTimestamp() });
+}
+/** Il creatore invita `uidInvitato` (o annulla l'invito con null). */
+export async function invitaInScuderia(sid, uidInvitato) {
+  await updateDoc(scud(sid), { invitato: uidInvitato || null, updatedAt: serverTimestamp() });
+}
+/** L'invitato accetta: `membri` deve essere esattamente i membri attuali + lui. */
+export async function accettaInvito(sid, membriAttuali, uid) {
+  await updateDoc(scud(sid), { membri: [...membriAttuali, uid], invitato: null, updatedAt: serverTimestamp() });
+}
+export async function rifiutaInvito(sid) {
+  await updateDoc(scud(sid), { invitato: null, updatedAt: serverTimestamp() });
+}
+/** Il compagno (non il creatore) lascia la scuderia: resta solo il creatore. */
+export async function esciDaScuderia(sid) {
+  await updateDoc(scud(sid), { membri: [sid], updatedAt: serverTimestamp() });
+}
+export async function eliminaScuderia(sid) {
+  await deleteDoc(scud(sid));
 }
 
 // ── PARTECIPANTI ──────────────────────────────────────
