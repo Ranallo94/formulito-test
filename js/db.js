@@ -197,6 +197,28 @@ export async function saveCasco(uid, c) {
   });
 }
 
+// ── ELENCO PARTECIPANTI (nomi visibili a tutti gli approvati) ───
+// Collezione globale `elenco/{uid}: { nome }`: serve per scegliere il compagno di scuderia
+// anche se la classifica non esiste ancora o non include chi non ha pronostici.
+
+/** Ascolta l'elenco in real-time. @returns unsubscribe */
+export function onElencoSnapshot(callback, onError) {
+  return onSnapshot(collection(db(), 'elenco'), (snap) => {
+    callback(snap.docs.map(d => ({ id: d.id, nome: d.data().nome || '' })));
+  }, onError);
+}
+
+/** Scrive il proprio nome nell'elenco (idempotente). */
+export async function saveMioElenco(uid, nome) {
+  await setDoc(doc(db(), 'elenco', uid), { nome: String(nome || '').slice(0, 40) || '—', updatedAt: serverTimestamp() });
+}
+
+/** Admin: riempie l'elenco per tutti i partecipanti approvati { [uid]: nome }. */
+export async function saveElencoAdmin(nomi) {
+  await Promise.all(Object.entries(nomi).map(([uid, nome]) =>
+    setDoc(doc(db(), 'elenco', uid), { nome: String(nome || '').slice(0, 40) || '—', updatedAt: serverTimestamp() })));
+}
+
 // ── SCUDERIE (coppie, competizione attuale) ───────────
 // competizioni/{id}/scuderie/{uid del creatore}: { nome, membri, invitato, updatedAt }.
 // Le transizioni ammesse (crea, invita, accetta, rifiuta, rinomina, esci) sono nelle regole.

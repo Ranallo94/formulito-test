@@ -10,6 +10,7 @@ import { initLive, cleanupLive } from './live.js';
 import { initAdmin, cleanupAdmin } from './admin.js';
 import { initProfilo } from './profilo.js';
 import { showToast } from './ui.js';
+import { saveMioElenco } from './db.js';
 import { getCompetizioni, getCompetizione, competizioneAttuale, setCompetizioneAttuale, edizioneSpeciale } from './competizioni.js';
 
 // ── STATO GLOBALE ──────────────────────────────────────
@@ -198,6 +199,9 @@ async function mostraApp() {
   // Header — mostra nickname se disponibile, altrimenti nome
   const displayName = STATE.utente.nickname || STATE.utente.nome || '';
   document.getElementById('header-username').textContent = displayName;
+
+  // Elenco partecipanti (per scegliere il compagno di scuderia): ognuno scrive il proprio nome
+  saveMioElenco(STATE.utente.id, displayName).catch(() => { /* regole non ancora pubblicate: non blocca l'app */ });
 
   // Nav admin
   if (STATE.utente.isAdmin) {

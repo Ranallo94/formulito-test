@@ -5,7 +5,7 @@
  */
 
 import { STATE, navigaA } from './app.js';
-import { onClassificaSnapshot, getClassificaUpdatedAt, getRisultati, onScuderieSnapshot } from './db.js';
+import { onClassificaSnapshot, getClassificaUpdatedAt, getRisultati, onScuderieSnapshot, onElencoSnapshot } from './db.js';
 import { showSpinner, showEmpty, formatDate } from './ui.js';
 import { getCompetizione, haScuderie } from './competizioni.js';
 import { montaScuderie } from './scuderie.js';
@@ -22,6 +22,16 @@ let _vistaBound = false;
 let _unsubScud = null;         // ascolto scuderie (solo competizioni con scuderie:true)
 let _sv = null;                // vista scuderie montata
 let _scuderie = [];
+let _unsubElenco = null;       // ascolto dell'elenco partecipanti (per scegliere il compagno)
+let _elenco = [];
+
+/** Partecipanti per le scuderie: chi è in classifica (con i punti) + chi è solo nell'elenco (0 punti). */
+function _anagraficaScuderie() {
+  const per = new Map();
+  _elenco.forEach(e => per.set(e.id, { id: e.id, nome: e.nome, totale: 0 }));
+  (_partecipanti || []).forEach(p => per.set(p.id, { id: p.id, nome: p.nome || per.get(p.id)?.nome || '—', totale: p.totale || 0 }));
+  return [...per.values()];
+}
 
 // ── INIT ──────────────────────────────────────────────
 export async function initClassifica() {
@@ -41,7 +51,7 @@ export async function initClassifica() {
     _partecipanti = partecipanti;
     renderClassifica(partecipanti);
     if (_vista === 'circuito') _aggiornaCircuito();
-    if (_sv) _sv.aggiorna({ partecipanti });
+    if (_sv) _sv.aggiorna({ partecipanti: _anagraficaScuderie() });
   });
 
   // Scuderie (coppie): solo nelle competizioni che le prevedono
@@ -50,6 +60,10 @@ export async function initClassifica() {
       _scuderie = scuderie;
       if (_sv) _sv.aggiorna({ scuderie });
     }, (err) => console.warn('[scuderie] ascolto non riuscito', err));
+    _unsubElenco = onElencoSnapshot((elenco) => {
+      _elenco = elenco;
+      if (_sv) _sv.aggiorna({ partecipanti: _anagraficaScuderie() });
+    }, (err) => console.warn('[scuderie] elenco non leggibile (regole non pubblicate?)', err));
   }
 
   // Elenco ⇄ circuito (il circuito esiste solo se il GP ha un tracciato in circuiti.js)
@@ -74,8 +88,9 @@ export function cleanupClassifica() {
   if (_unsub) { _unsub(); _unsub = null; }
   if (_cv) { _cv.distruggi(); _cv = null; }
   if (_unsubScud) { _unsubScud(); _unsubScud = null; }
+  if (_unsubElenco) { _unsubElenco(); _unsubElenco = null; }
   if (_sv) { _sv.distruggi(); _sv = null; }
-  _scuderie = [];
+  _scuderie = []; _elenco = [];
   _vista = 'lista'; _mostraVista();
   _partecipanti = [];
   _query = '';
@@ -135,7 +150,7 @@ function _montaScuderie() {
       onScheda: (uid) => navigaA('profilo', { uid }),
     });
   }
-  _sv.aggiorna({ scuderie: _scuderie, partecipanti: _partecipanti });
+  _sv.aggiorna({ scuderie: _scuderie, partecipanti: _anagraficaScuderie() });
 }
 
 /** Dati per il circuito: punti di qualifica (+Sprint) e totali, e fino a dove è arrivato il weekend. */

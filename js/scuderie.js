@@ -89,9 +89,10 @@ export function montaScuderie(box, { meId, nomeMio = '', onScheda } = {}) {
     h += `
       <div class="sc-card">
         <div class="sc-card-t">La tua scuderia${completa ? ' · con ' + esc(nome(compagnoUid)) : ''}</div>
+        <label class="sc-label" for="sc-nome-mia">Nome della scuderia (lo possono cambiare entrambi)</label>
         <div class="sc-form">
           <input id="sc-nome-mia" class="field-input" maxlength="24" value="${esc(_bozza.rinomina || mia.nome)}">
-          <button type="button" class="btn" data-azione="rinomina" data-sid="${esc(mia.id)}">Rinomina</button>
+          <button type="button" class="btn btn-primary sc-rinomina" data-azione="rinomina" data-sid="${esc(mia.id)}">✏️ Rinomina</button>
         </div>`;
     if (!completa) {
       if (mia.invitato) {
@@ -104,7 +105,9 @@ export function montaScuderie(box, { meId, nomeMio = '', onScheda } = {}) {
           <div class="sc-form">
             <select id="sc-invita" class="field-input">${liberi.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</select>
             <button type="button" class="btn btn-primary" data-azione="invita" data-sid="${esc(mia.id)}">Invita</button>
-          </div>` : '<div class="sc-card-d">Tutti gli altri partecipanti hanno già una scuderia.</div>';
+          </div>` : (_partecipanti.some(p => p.id !== meId)
+            ? '<div class="sc-card-d">Tutti gli altri partecipanti hanno già una scuderia.</div>'
+            : '<div class="sc-card-d">Nessun altro partecipante da invitare per ora: devono aprire l\'app almeno una volta (poi compaiono qui da soli).</div>');
       }
     }
     // uscire / sciogliere

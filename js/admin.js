@@ -20,7 +20,7 @@ import { STATE } from './app.js';
 import {
   getPartecipanti, updatePartecipante,
   getRisultati, setRisultati,
-  getTuttiPronostici, saveClassifica,
+  getTuttiPronostici, saveClassifica, saveElencoAdmin,
   getSistema, updateSistema, onSistemaSnapshot, getClassificaUpdatedAt,
 } from './db.js';
 import { caricaEvento, nomePilota, opzioniPilotiHtml } from './evento.js';
@@ -544,6 +544,7 @@ async function _ricalcola(manuale) {
     });
 
     await saveClassifica(out);
+    try { await saveElencoAdmin(nomi); } catch (_) { /* regole non ancora pubblicate */ }
     showToast(`Classifica ricalcolata (${out.length} partecipanti).`, 'success');
     const el = document.getElementById('sistema-classifica-status');
     if (el) el.textContent = `Ultimo aggiornamento: ${formatDate(new Date().toISOString(), true)}`;
