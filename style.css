@@ -3228,3 +3228,6 @@ html[data-tema="kimi"] {
 .sc-membro { cursor: pointer; border: 0; font: inherit; }
 .sc-label { display: block; font-size: 12px; color: var(--text-muted, #a0a0b0); margin: 10px 0 4px; }
 .sc-rinomina { white-space: nowrap; }
+.sc-avviso { color: #f6ad55; }
+.sc-card--errore { border-left-color: #e53e3e; font-size: 13px; }
+.sc-card--errore code { background: rgba(255,255,255,.1); padding: 1px 6px; border-radius: 4px; }
