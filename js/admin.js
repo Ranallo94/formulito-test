@@ -254,6 +254,8 @@ async function _approva(uid) {
   try {
     await updatePartecipante(uid, { approvato: true, disabilitato: false });
     const p = _parts.find(x => x.id === uid); if (p) { p.approvato = true; p.disabilitato = false; }
+    // entra subito nell'elenco da cui si sceglie il compagno di scuderia
+    if (p) saveElencoAdmin({ [uid]: p.nickname || `${p.nome || ''} ${p.cognome || ''}`.trim() || uid }).catch(() => {});
     showToast('Utente approvato.', 'success');
     _renderApprovazioni(); _renderPartecipanti();
   } catch (err) { showToast('Errore: ' + err.message, 'error'); }

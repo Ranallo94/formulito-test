@@ -10,7 +10,7 @@ import { initLive, cleanupLive } from './live.js';
 import { initAdmin, cleanupAdmin } from './admin.js';
 import { initProfilo } from './profilo.js';
 import { showToast } from './ui.js';
-import { saveMioElenco } from './db.js';
+import { saveMioElenco, getPartecipanti, saveElencoAdmin } from './db.js';
 import { getCompetizioni, getCompetizione, competizioneAttuale, setCompetizioneAttuale, edizioneSpeciale } from './competizioni.js';
 
 // ── STATO GLOBALE ──────────────────────────────────────
@@ -202,6 +202,19 @@ async function mostraApp() {
 
   // Elenco partecipanti (per scegliere il compagno di scuderia): ognuno scrive il proprio nome
   saveMioElenco(STATE.utente.id, displayName).catch(() => { /* regole non ancora pubblicate: non blocca l'app */ });
+  // Un admin che apre l'app riempie l'elenco per TUTTI gli approvati: così si può invitare chiunque,
+  // anche chi non ha mai aperto l'app dopo l'aggiornamento e senza premere «Ricalcola classifica».
+  if (STATE.utente.isAdmin) {
+    getPartecipanti().then(parts => {
+      const nomi = {};
+      parts.forEach(p => {
+        if (p.approvato === true && p.disabilitato !== true) {
+          nomi[p.id] = p.nickname || `${p.nome || ''} ${p.cognome || ''}`.trim() || p.id;
+        }
+      });
+      return saveElencoAdmin(nomi);
+    }).catch(() => { /* regole non ancora pubblicate */ });
+  }
 
   // Nav admin
   if (STATE.utente.isAdmin) {

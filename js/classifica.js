@@ -24,6 +24,7 @@ let _sv = null;                // vista scuderie montata
 let _scuderie = [];
 let _unsubElenco = null;       // ascolto dell'elenco partecipanti (per scegliere il compagno)
 let _elenco = [];
+let _errScud = { elenco: false, scuderie: false };   // letture fallite: la vista lo mostra a schermo
 
 /** Partecipanti per le scuderie: chi è in classifica (con i punti) + chi è solo nell'elenco (0 punti). */
 function _anagraficaScuderie() {
@@ -59,11 +60,11 @@ export async function initClassifica() {
     _unsubScud = onScuderieSnapshot((scuderie) => {
       _scuderie = scuderie;
       if (_sv) _sv.aggiorna({ scuderie });
-    }, (err) => console.warn('[scuderie] ascolto non riuscito', err));
+    }, (err) => { console.warn('[scuderie] ascolto non riuscito', err); _errScud.scuderie = true; if (_sv) _sv.aggiorna({ errori: { scuderie: true } }); });
     _unsubElenco = onElencoSnapshot((elenco) => {
       _elenco = elenco;
       if (_sv) _sv.aggiorna({ partecipanti: _anagraficaScuderie() });
-    }, (err) => console.warn('[scuderie] elenco non leggibile (regole non pubblicate?)', err));
+    }, (err) => { console.warn('[scuderie] elenco non leggibile (regole non pubblicate?)', err); _errScud.elenco = true; if (_sv) _sv.aggiorna({ errori: { elenco: true } }); });
   }
 
   // Elenco ⇄ circuito (il circuito esiste solo se il GP ha un tracciato in circuiti.js)
@@ -90,7 +91,7 @@ export function cleanupClassifica() {
   if (_unsubScud) { _unsubScud(); _unsubScud = null; }
   if (_unsubElenco) { _unsubElenco(); _unsubElenco = null; }
   if (_sv) { _sv.distruggi(); _sv = null; }
-  _scuderie = []; _elenco = [];
+  _scuderie = []; _elenco = []; _errScud = { elenco: false, scuderie: false };
   _vista = 'lista'; _mostraVista();
   _partecipanti = [];
   _query = '';
@@ -150,7 +151,7 @@ function _montaScuderie() {
       onScheda: (uid) => navigaA('profilo', { uid }),
     });
   }
-  _sv.aggiorna({ scuderie: _scuderie, partecipanti: _anagraficaScuderie() });
+  _sv.aggiorna({ scuderie: _scuderie, partecipanti: _anagraficaScuderie(), errori: _errScud });
 }
 
 /** Dati per il circuito: punti di qualifica (+Sprint) e totali, e fino a dove è arrivato il weekend. */

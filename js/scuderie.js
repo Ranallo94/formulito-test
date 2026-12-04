@@ -24,6 +24,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
  */
 export function montaScuderie(box, { meId, nomeMio = '', onScheda } = {}) {
   let _scuderie = [], _partecipanti = [];
+  let _errori = { elenco: false, scuderie: false };   // letture fallite (di solito: regole non pubblicate)
   let _bozza = { nome: '', rinomina: '' };           // testi in corso, per non perderli a ogni aggiornamento
   const ac = new AbortController();
 
@@ -34,6 +35,7 @@ export function montaScuderie(box, { meId, nomeMio = '', onScheda } = {}) {
     const nome = (uid) => _partecipanti.find(p => p.id === uid)?.nome || '—';
 
     box.innerHTML = `
+      ${_errori.scuderie ? '<div class="sc-card sc-card--errore">Non riesco a leggere le scuderie: le regole Firestore non sono state ancora pubblicate. Da terminale: <code>firebase deploy --only firestore:rules</code></div>' : ''}
       ${_renderMia(mia, inviti, scuderiaDi, nome)}
       <div class="sc-titolo">Classifica scuderie</div>
       ${classifica.length ? `<div class="classifica-list sc-list">${classifica.map(s => _riga(s, mia)).join('')}</div>`
@@ -100,14 +102,22 @@ export function montaScuderie(box, { meId, nomeMio = '', onScheda } = {}) {
           <div class="sc-azioni"><button type="button" class="btn" data-azione="annulla" data-sid="${esc(mia.id)}">Annulla invito</button></div>`;
       } else {
         const liberi = _partecipanti.filter(p => p.id !== meId && !scuderiaDi[p.id]).sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'it'));
-        h += liberi.length ? `
-          <div class="sc-card-d">Scegli il tuo compagno di scuderia:</div>
+        // Il blocco "Invita" c'è SEMPRE: se la lista è vuota lo si vede disabilitato, con il motivo.
+        const altri = _partecipanti.some(p => p.id !== meId);
+        let motivo = '';
+        if (_errori.elenco) motivo = 'Non riesco a leggere l\'elenco dei partecipanti: le regole Firestore non sono state pubblicate (firebase deploy --only firestore:rules).';
+        else if (!liberi.length) motivo = altri
+          ? 'Tutti gli altri partecipanti hanno già una scuderia.'
+          : 'Nessun altro partecipante in elenco: compaiono quando aprono l\'app (o quando un admin apre l\'app).';
+        h += `
+          <div class="sc-card-d">Scegli il tuo compagno di scuderia (anche chi non ha ancora fatto il pronostico):</div>
           <div class="sc-form">
-            <select id="sc-invita" class="field-input">${liberi.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</select>
-            <button type="button" class="btn btn-primary" data-azione="invita" data-sid="${esc(mia.id)}">Invita</button>
-          </div>` : (_partecipanti.some(p => p.id !== meId)
-            ? '<div class="sc-card-d">Tutti gli altri partecipanti hanno già una scuderia.</div>'
-            : '<div class="sc-card-d">Nessun altro partecipante da invitare per ora: devono aprire l\'app almeno una volta (poi compaiono qui da soli).</div>');
+            <select id="sc-invita" class="field-input" ${liberi.length ? '' : 'disabled'}>${liberi.length
+              ? liberi.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')
+              : '<option>— nessuno disponibile —</option>'}</select>
+            <button type="button" class="btn btn-primary" data-azione="invita" data-sid="${esc(mia.id)}" ${liberi.length ? '' : 'disabled'}>Invita</button>
+          </div>
+          ${motivo ? `<div class="sc-card-d sc-avviso">${esc(motivo)}</div>` : ''}`;
       }
     }
     // uscire / sciogliere
@@ -175,9 +185,10 @@ export function montaScuderie(box, { meId, nomeMio = '', onScheda } = {}) {
 
   render();
   return {
-    aggiorna({ scuderie, partecipanti }) {
+    aggiorna({ scuderie, partecipanti, errori }) {
       if (scuderie) _scuderie = scuderie;
       if (partecipanti) _partecipanti = partecipanti;
+      if (errori) _errori = { ..._errori, ...errori };
       // non ridisegnare mentre si sta scrivendo nel campo del nome
       if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
       render();
